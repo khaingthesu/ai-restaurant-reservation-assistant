@@ -26,19 +26,22 @@ The assistant should:
 
 A submitted inquiry is **not a confirmed reservation**. Live table availability, automatic booking, cancellation, changes, menu inquiries, catering, payments, and a staff dashboard are outside the initial MVP.
 
+**Scope revision — keep the project super simple:** Build a local proof of concept with Vapi, Node.js, Express, and GitHub. Keep both routes in one server.js file and use a temporary in-memory array for synthetic reservation inquiries. Firestore, permanent storage, production deployment, and more elaborate architecture are deferred until the basic flow is working. Real guest data must not be used in this temporary demo.
+
 ## 3. Planned technology stack
 
 | Technology | Purpose |
 |---|---|
 | Vapi | Voice assistant orchestration |
-| Soniox | Speech-to-text (transcriber) |
+| Deepgram Nova-3 | Speech-to-text (transcriber) |
 | Vapi Sapien | AI conversation model |
 | Vapi Elliot v2 | Text-to-speech voice |
 | Node.js | Backend JavaScript runtime |
 | Express.js | REST API |
-| Firebase Firestore | Store reservation inquiries |
+| In-memory array | Temporary storage for fictional reservation inquiries in the MVP |
+| Firebase Firestore | Optional next phase: durable storage before real customer use |
 | Git and GitHub | Version control and project documentation |
-| Vercel | Planned backend hosting |
+| Vercel | Optional later hosting; not required for the local proof of concept |
 
 These are initial selections, not finalized or tested implementation choices.
 
@@ -60,10 +63,9 @@ Reservation submission tool
 Node.js / Express backend
   |
   v
-Firebase Firestore (reservation inquiries)
-  |
-  v
-Restaurant staff review and confirmation (manual in MVP)
+In-memory array (fictional reservation inquiries only)
+
+Later: persistent storage and manual staff review before real use.
 ```
 
 ## 5. Development roadmap
@@ -73,14 +75,16 @@ Restaurant staff review and confirmation (manual in MVP)
 - [ ] Create and configure a new Vapi assistant.
 - [x] Draft the system prompt and reservation conversation flow (configuration and testing pending).
 - [ ] Test the assistant with simulated conversations.
-- [ ] Initialize a Git repository and Node.js project.
-- [ ] Implement the Express health endpoint and reservation inquiry endpoint.
-- [ ] Configure Firestore and validate stored requests.
-- [ ] Connect the Vapi reservation tool to the API.
-- [ ] Add webhook authentication, validation, and duplicate-request protection.
-- [ ] Test successful requests, incomplete information, and backend failures.
-- [ ] Deploy to Vercel and verify the deployed backend.
-- [ ] Test end-to-end calling before connecting a real business phone number.
+- [x] Git-connected project folder and README available (developer-reported).
+- [ ] Initialize the Node.js project and install Express.
+- [ ] Test the Express health endpoint.
+- [ ] Add one POST endpoint in server.js to validate and temporarily store fictional inquiries.
+- [ ] Connect the Vapi reservation tool to a reachable, authenticated test endpoint.
+- [ ] Test the happy path, unsupported dates, and failed submissions with synthetic data.
+
+Optional next phase (required safeguards before real customer use):
+- [ ] Add durable storage, duplicate-request protection, secure deployment, and appropriate data handling.
+- [ ] Verify end-to-end phone calls before using a real business phone number.
 
 ## 6. Development process
 
@@ -213,9 +217,11 @@ References:
 
 ### Step 4 — Backend setup and integration
 
-**Status:** Repository setup instructions prepared; local setup not yet verified. Backend implementation pending.
+**Status:** Developer reports an existing Git-connected folder named ai-assitant with a README. Use that folder; a new clone is unnecessary. Backend implementation is pending.
 
 #### Step 4.1 — Create and clone the GitHub repository
+
+**Update:** The developer already has the project folder and Git connection, so skip these optional new-repository instructions. The actual remote URL, local Git status, and pushed commit have not been reviewed.
 
 1. Create a new repository at https://github.com/new.
 2. Suggested name: `ai-restaurant-reservation-assistant`.
@@ -250,7 +256,163 @@ These commands assume a newly created empty repository. If the remote already co
 
 #### Step 4.2 — Initialize the backend
 
-Pending confirmation of the repository clone. Next, verify Node.js and npm, initialize the Node project, install Express, create a .gitignore, and add the initial server and health route.
+**Status:** Instructions prepared; execution and results pending.
+
+From the existing project folder in the Mac terminal, inspect the project and installed tools:
+
+```bash
+pwd
+git status
+ls -la
+node -v
+npm -v
+```
+
+If no package.json exists, initialize the Node.js project:
+
+```bash
+npm init -y
+```
+
+If package.json already exists, keep it and inspect its settings instead. Create or update .gitignore without deleting existing rules, adding:
+
+```gitignore
+node_modules/
+.env
+.env.*
+!.env.example
+service-account.json
+.DS_Store
+.vercel/
+```
+
+Next install Express and check the installed dependency:
+
+```bash
+npm install express
+npm list express
+git status
+```
+
+package.json contains project metadata, dependencies, and scripts. package-lock.json pins dependency versions for reproducible installation, and node_modules contains generated dependencies that should not be committed. We will create server.js and test GET /health in the next step.
+
+#### Step 4.3 — Create the Express server
+
+**Status:** Starter source and local testing instructions documented; execution and results pending.
+
+Use ES modules for this fresh backend. Assuming package.json exists, Express is installed, and there is no existing CommonJS code to migrate, run:
+
+```bash
+npm pkg set type=module
+npm pkg set scripts.start="node server.js"
+touch server.js
+```
+
+Add this code to server.js:
+
+```javascript
+import express from "express";
+
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+
+app.use(express.json());
+
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    status: "ok",
+    service: "ai-restaurant-reservation-assistant"
+  });
+});
+
+app.listen(PORT, "127.0.0.1", () => {
+  console.log(`Server running at http://127.0.0.1:${PORT}`);
+});
+```
+
+The server listens on loopback for local development. Deployment configuration will be handled separately.
+
+- express() creates the application.
+- express.json() parses JSON request bodies for future POST endpoints.
+- app.get("/health", ...) registers a simple health check.
+- res.status(200).json(...) sends an HTTP 200 response with a JSON body.
+- app.listen(...) starts the local HTTP server.
+
+Start the server:
+
+```bash
+npm start
+```
+
+Open another terminal tab and test:
+
+```bash
+curl -i http://127.0.0.1:3000/health
+```
+
+Expected HTTP status: 200 OK. Expected response body:
+
+```json
+{"status":"ok","service":"ai-restaurant-reservation-assistant"}
+```
+
+If port 3000 is taken, use `PORT=3001 npm start` and test port 3001 instead. Press Ctrl+C in the server terminal to stop it. Once the response is verified, review git status and commit the server and dependency metadata; do not commit node_modules or credentials.
+
+This endpoint only verifies the local HTTP service; it does not prove Firestore or Vapi connectivity.
+
+#### Step 4.4 — Minimal two-route server (local demo)
+
+**Status:** Source and test commands documented; execution on the developer's Mac remains pending.
+
+Replace the starter server.js with the following simple version once ready. This supersedes the health-only starter above.
+
+```javascript
+import express from "express";
+
+const app = express();
+const reservations = [];
+
+app.use(express.json());
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+app.post("/reservation-requests", (req, res) => {
+  const { name, phone, date, time, partySize } = req.body ?? {};
+
+  if (![name, phone, date, time].every(
+    value => typeof value === "string" && value.trim()
+  ) || !Number.isInteger(partySize) || partySize < 1) {
+    return res.status(400).json({ error: "Invalid or missing details" });
+  }
+
+  reservations.push({ name, phone, date, time, partySize });
+
+  res.status(201).json({
+    status: "received",
+    message: "Test inquiry received; reservation not confirmed."
+  });
+});
+
+app.listen(3000, "127.0.0.1", () => {
+  console.log("Server running on http://localhost:3000");
+});
+```
+
+Start locally with `npm start` (or `node server.js`). Test in a separate terminal:
+
+```bash
+curl http://127.0.0.1:3000/health
+
+curl -X POST http://127.0.0.1:3000/reservation-requests \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Alex Johnson","phone":"212-555-0147","date":"2026-12-30","time":"19:00","partySize":4}'
+```
+
+Use a synthetic date within the current calendar week when repeating the test on a later date. The expected POST response is HTTP 201 with status "received" and a message that the reservation is not confirmed.
+
+The server checks that all four text fields are nonempty and the party size is a positive integer; it does not yet verify the actual date, time, phone format, or current-week eligibility. It only accepts local connections. Add server-side date validation and authentication before making this endpoint reachable by Vapi. Data is stored temporarily in the reservations array and disappears when the process stops. Do not use real guest data in this demonstration.
 
 Current-week, past-date, and ambiguous-date Vapi simulations remain outstanding and will be completed before deployment.
 
@@ -261,7 +423,7 @@ Planned endpoints:
 | GET | /health | Verify that the API is running |
 | POST | /reservation-requests | Validate and store a new reservation inquiry |
 
-The exact request schema, authentication method, and Firestore structure will be documented as they are implemented.
+The exact request schema and basic test-endpoint authentication will be documented as they are implemented. Firestore is deferred; temporary memory resets when the server restarts. A public endpoint must be protected and real guest data requires durable storage and appropriate safeguards.
 
 ## 7. Testing and safety requirements
 
@@ -281,6 +443,10 @@ The exact request schema, authentication method, and Firestore structure will be
 | 2026-12-29 | Vapi prompt drafted | Current-week date routing, future-week phone referral, and sample tests documented; not yet configured or tested |
 | 2026-12-29 | Silent testing documented | Chat and automated chat simulations explained; no test results recorded at this stage |
 | 2026-12-29 | First Vapi simulation | Future Week Reservation reported PASS; transcript and test mode not independently reviewed |
-| 2026-12-29 | Repository setup planned | GitHub repository creation, clone, and initial documentation commit instructions prepared; not yet verified |
+| 2026-12-29 | Repository setup planned | GitHub creation and clone instructions documented |
+| 2026-12-29 | Existing project folder | Developer reports Git-connected ai-assitant folder with README; clone skipped, Node and Express initialization instructions prepared |
+| 2026-12-29 | Starter Express server | server.js source and health-check instructions documented; local execution not yet verified |
+| 2026-12-29 | MVP simplified further | One server.js, two routes, temporary storage for fictional data; Firestore and production deployment deferred |
+| 2026-12-29 | Two-route local server | Minimal server.js and curl requests documented; runtime verification pending |
 
 Future entries will include the commands executed, configuration changes, problems encountered, solutions, and verified results.
