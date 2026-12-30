@@ -31,7 +31,7 @@ A submitted inquiry is **not a confirmed reservation**. Live table availability,
 | Technology | Purpose |
 |---|---|
 | Vapi | Voice assistant orchestration |
-| Deepgram Nova-3 | Speech-to-text (transcriber) |
+| Soniox | Speech-to-text (transcriber) |
 | Vapi Sapien | AI conversation model |
 | Vapi Elliot v2 | Text-to-speech voice |
 | Node.js | Backend JavaScript runtime |
